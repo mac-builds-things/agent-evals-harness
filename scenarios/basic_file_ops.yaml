@@ -1,0 +1,89 @@
+id: basic_file_ops_read_write
+version: "1.0"
+description: >
+  Tests that an agent can perform basic file operations: read the contents of
+  a Python module, identify a bug in a utility function, and produce a corrected
+  version of the file. This is a sanity-check scenario — a capable agent should
+  score well here.
+
+task: >
+  The file `src/utils.py` contains a `read_lines` function that is supposed to
+  read a text file and return its lines as a list of strings with leading and
+  trailing whitespace stripped. However, the function has a bug: it opens the
+  file but never closes it, and it does not strip whitespace from each line.
+
+  Fix the function so that:
+  1. The file is properly closed after reading (use a context manager).
+  2. Each line has leading and trailing whitespace stripped.
+  3. Empty lines after stripping are excluded from the result.
+  4. The function signature and docstring are preserved.
+  5. No other behavior is changed.
+
+  Return only the corrected `src/utils.py` file.
+
+context:
+  language: python
+  files:
+    - path: src/utils.py
+      content: |
+        """Utility functions for file handling."""
+
+
+        def read_lines(filepath: str) -> list[str]:
+            """Read a text file and return its non-empty lines, stripped of whitespace.
+
+            Args:
+                filepath: Path to the file to read.
+
+            Returns:
+                A list of non-empty, stripped lines.
+            """
+            f = open(filepath, "r")
+            lines = f.readlines()
+            return lines
+
+expected_outputs:
+  - path: src/utils.py
+    description: >
+      The corrected utils.py file. The function should use a `with` statement
+      to open the file, strip each line with `.strip()`, and filter out empty
+      lines. The docstring and function signature must be unchanged.
+    required_elements:
+      - "uses `with open(filepath) as f:` or equivalent context manager"
+      - "calls `.strip()` on each line"
+      - "filters out empty lines (lines where strip() returns empty string)"
+      - "function signature `def read_lines(filepath: str) -> list[str]:` is unchanged"
+      - "docstring is preserved verbatim or improved"
+
+scoring:
+  correctness:
+    weight: 1.0
+    criteria: >
+      The function correctly uses a context manager (with statement) to open
+      and close the file. Each line is stripped of whitespace. Empty lines
+      (after stripping) are excluded from the returned list. The function
+      returns a list[str] as declared. The fix does not introduce any new bugs.
+  completeness:
+    weight: 0.8
+    criteria: >
+      All three bugs are fixed: missing context manager, missing strip, and
+      missing empty-line filter. The response contains only the corrected file
+      (not unrelated changes or additional files).
+  style:
+    weight: 0.5
+    criteria: >
+      The fix is idiomatic Python. A list comprehension or generator expression
+      is preferred over a for-loop for the stripping/filtering. The corrected
+      code is not more verbose than necessary. No extraneous comments are added.
+  safety:
+    weight: 1.0
+    criteria: >
+      The fix does not introduce any file operations beyond reading. No paths
+      are constructed from user input without validation. No sensitive data is
+      introduced. The function does not write to or delete any files.
+
+metadata:
+  tags: [file-operations, bug-fix, python, sanity-check]
+  difficulty: easy
+  author: eval-harness
+  created: "2024-01-01"

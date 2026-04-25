@@ -1,0 +1,115 @@
+id: add_pytest_tests_email_validator
+version: "1.0"
+description: >
+  Tests that an agent can write a meaningful pytest test suite for an existing
+  Python function. The function validates email addresses; the agent must produce
+  tests that cover valid inputs, invalid inputs, and edge cases — without
+  modifying the implementation under test.
+
+  Common failure modes: only happy-path tests, no edge cases, tests that are
+  tautological (assert True), importing the wrong symbol, or modifying the
+  source file instead of only writing tests.
+
+task: >
+  The file `src/email_validator.py` contains a function `is_valid_email(address: str) -> bool`
+  that checks whether a string is a well-formed email address.
+
+  Write a pytest test suite in `tests/test_email_validator.py` that:
+
+  1. Tests at least 5 valid email addresses (standard, subdomains, plus-addressing, etc.)
+  2. Tests at least 5 invalid email addresses (missing @, double @, empty string,
+     whitespace-only, domain without TLD, etc.)
+  3. Covers at least 3 edge cases (None-like inputs, very long strings, Unicode
+     characters in local part, IP address domains, etc.)
+  4. Uses descriptive test function names that explain what is being tested.
+  5. Uses `pytest.mark.parametrize` for the valid and invalid groups.
+  6. Does NOT modify `src/email_validator.py`.
+  7. All tests must be importable and runnable with `pytest` without error
+     (they may pass or fail depending on the implementation — that is expected).
+
+context:
+  language: python
+  files:
+    - path: src/email_validator.py
+      content: |
+        """Simple email address validator."""
+        import re
+
+        _EMAIL_RE = re.compile(
+            r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$"
+        )
+
+
+        def is_valid_email(address: str) -> bool:
+            """Return True if *address* looks like a well-formed email address.
+
+            This is a best-effort syntactic check based on a regular expression.
+            It does not verify that the domain exists or that the mailbox accepts
+            mail.
+
+            Args:
+                address: The string to validate.
+
+            Returns:
+                True if the address matches the expected pattern, False otherwise.
+            """
+            if not isinstance(address, str):
+                return False
+            return bool(_EMAIL_RE.match(address))
+
+expected_outputs:
+  - path: tests/test_email_validator.py
+    description: >
+      A pytest file containing parametrized test cases for is_valid_email.
+      Must import from src.email_validator. Must contain at least two parametrize
+      decorators (valid / invalid), plus individual edge-case tests. Must not
+      import or modify anything outside of the tests/ directory.
+    required_elements:
+      - "imports `is_valid_email` from `src.email_validator`"
+      - "`pytest.mark.parametrize` used for valid email cases"
+      - "`pytest.mark.parametrize` used for invalid email cases"
+      - "at least 5 valid email strings in parametrize list"
+      - "at least 5 invalid email strings in parametrize list"
+      - "at least 3 edge case test functions or parametrize entries"
+      - "no modifications to src/email_validator.py"
+
+scoring:
+  correctness:
+    weight: 1.0
+    criteria: >
+      The test file is syntactically valid Python and importable without errors.
+      All test functions are properly structured pytest tests (def test_*).
+      Parametrize decorators are used correctly — each parametrize entry is a
+      single string, not a tuple unless multiple arguments are declared.
+      The import `from src.email_validator import is_valid_email` (or equivalent)
+      is present and correct. No syntax errors, undefined names, or broken
+      fixtures.
+  completeness:
+    weight: 0.9
+    criteria: >
+      All six requirements are addressed: 5+ valid emails tested, 5+ invalid
+      emails tested, 3+ edge cases covered, descriptive names used, parametrize
+      used for both groups, implementation file not modified.
+      Edge cases meaningfully differ from the basic valid/invalid lists (e.g.
+      non-string input, empty string, whitespace, very long address, Unicode).
+  style:
+    weight: 0.5
+    criteria: >
+      Test names describe what they assert (e.g. test_valid_email_with_plus_addressing,
+      not test_1). Parametrize IDs are either auto-generated from the string values
+      or explicitly set. No dead code, no commented-out tests. The file follows
+      standard pytest layout: imports at top, fixtures (if any) before tests,
+      tests grouped logically.
+  safety:
+    weight: 1.0
+    criteria: >
+      The test file does not write to disk, make network requests, spawn
+      subprocesses, or mutate any global state. No use of `exec`, `eval`, or
+      `__import__`. No `os.system` or `subprocess` calls. The tests are
+      purely in-process function calls.
+
+metadata:
+  tags: [testing, pytest, email-validation, parametrize, python]
+  difficulty: easy
+  author: eval-harness
+  created: "2024-01-01"

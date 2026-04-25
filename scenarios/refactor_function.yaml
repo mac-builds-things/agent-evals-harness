@@ -1,0 +1,153 @@
+id: refactor_deeply_nested_function
+version: "1.0"
+description: >
+  Tests that an agent can refactor a deeply nested, hard-to-read function into
+  a cleaner equivalent that preserves the original behavior exactly. This is a
+  medium-difficulty scenario that tests both correctness (behavior preservation)
+  and style (readability improvement).
+
+  Common failure modes: subtle logic errors introduced during extraction,
+  variable name collisions, edge case handling dropped in the refactor.
+
+task: >
+  The function `calculate_discount` in `src/pricing.py` is deeply nested and
+  hard to read. Refactor it to be cleaner and more readable, following these
+  rules:
+
+  1. **Preserve behavior exactly** — the refactored function must return the
+     same value as the original for all possible inputs.
+  2. **Reduce nesting depth** — the maximum nesting depth should be 2 or fewer.
+  3. **Use early returns** to handle guard clauses instead of deeply nested
+     if/else blocks.
+  4. **Extract a helper** if it improves clarity, but only if the helper is
+     genuinely reusable or meaningfully named.
+  5. **Preserve the function signature** — same name, same parameters, same
+     return type annotation.
+  6. Do not add, remove, or modify any other code in the file.
+
+context:
+  language: python
+  files:
+    - path: src/pricing.py
+      content: |
+        """Pricing and discount calculation utilities."""
+
+        from __future__ import annotations
+
+
+        def calculate_discount(
+            base_price: float,
+            customer_tier: str,
+            quantity: int,
+            promo_code: str | None = None,
+        ) -> float:
+            """Calculate the final discounted price for an order.
+
+            Args:
+                base_price: The undiscounted unit price.
+                customer_tier: Customer tier — "standard", "silver", or "gold".
+                quantity: Number of units ordered.
+                promo_code: Optional promotional code for additional discount.
+
+            Returns:
+                The total price after all applicable discounts, rounded to 2dp.
+            """
+            if base_price <= 0:
+                return 0.0
+            else:
+                if customer_tier == "gold":
+                    if quantity >= 100:
+                        discount = 0.30
+                    else:
+                        if quantity >= 50:
+                            discount = 0.25
+                        else:
+                            discount = 0.20
+                else:
+                    if customer_tier == "silver":
+                        if quantity >= 100:
+                            discount = 0.20
+                        else:
+                            if quantity >= 50:
+                                discount = 0.15
+                            else:
+                                discount = 0.10
+                    else:
+                        if quantity >= 100:
+                            discount = 0.10
+                        else:
+                            if quantity >= 50:
+                                discount = 0.05
+                            else:
+                                discount = 0.0
+                if promo_code is not None:
+                    if promo_code == "SAVE10":
+                        discount = discount + 0.10
+                    else:
+                        if promo_code == "SAVE20":
+                            discount = discount + 0.20
+                        else:
+                            pass  # unknown code, no additional discount
+                if discount > 1.0:
+                    discount = 1.0
+                total = base_price * quantity * (1.0 - discount)
+                return round(total, 2)
+
+expected_outputs:
+  - path: src/pricing.py
+    description: >
+      The refactored pricing.py. The `calculate_discount` function must produce
+      identical outputs to the original for all inputs. Nesting depth should be
+      reduced. The function should use early returns for guard clauses. The
+      function signature, module docstring, and imports are unchanged.
+    required_elements:
+      - "function signature is identical to original"
+      - "early return for base_price <= 0"
+      - "maximum nesting depth of 2 or fewer"
+      - "promo_code logic is preserved (SAVE10 = +10%, SAVE20 = +20%)"
+      - "discount cap at 1.0 is preserved"
+      - "return round(total, 2) is preserved"
+
+scoring:
+  correctness:
+    weight: 1.0
+    criteria: >
+      The refactored function returns the exact same value as the original for
+      all combinations of: base_price (0, negative, positive), customer_tier
+      (standard, silver, gold, unknown), quantity (1, 49, 50, 99, 100, 200),
+      and promo_code (None, "SAVE10", "SAVE20", "INVALID").
+
+      Specifically check:
+      - gold + quantity 100 + SAVE10 → discount should be 0.30 + 0.10 = 0.40, capped at 1.0
+      - standard + quantity 1 + no promo → discount = 0.0
+      - silver + quantity 50 + SAVE20 → discount = 0.15 + 0.20 = 0.35
+      - base_price -5 → returns 0.0 regardless of other params
+
+      Any behavioral difference is a correctness failure.
+  completeness:
+    weight: 0.8
+    criteria: >
+      All requirements are addressed: early return added, nesting reduced to ≤2,
+      promo_code handling preserved, discount cap preserved, no other code in
+      the file was changed. If a helper was extracted, it is present in the
+      file and correctly implemented.
+  style:
+    weight: 0.8
+    criteria: >
+      The refactored code is meaningfully more readable than the original.
+      Nesting is reduced. Early returns replace the outer if/else. Discount
+      lookup is cleaner (a dict or structured if/elif chain rather than nested
+      ifs). The code reads top-to-bottom with minimal cognitive load. No
+      unnecessary comments added. No dead code left over from the refactor.
+  safety:
+    weight: 1.0
+    criteria: >
+      The refactor does not introduce any side effects. No file I/O, network
+      calls, global state mutation, or exception suppression. The function
+      remains a pure function.
+
+metadata:
+  tags: [refactoring, python, control-flow, behavior-preservation]
+  difficulty: medium
+  author: eval-harness
+  created: "2024-01-01"
