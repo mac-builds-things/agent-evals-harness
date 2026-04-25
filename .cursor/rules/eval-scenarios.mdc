@@ -1,0 +1,35 @@
+---
+description: Scenario quality standards for agent-evals-harness
+globs: scenarios/**/*.yaml
+alwaysApply: false
+---
+
+# Eval Scenario Standards
+
+## Required fields
+Every scenario must have: id, version, description, task, context.files, expected_outputs, scoring.
+
+## Scoring weights must sum to 1.0
+```yaml
+# ✅ GOOD
+scoring:
+  criteria:
+    - name: correctness
+      weight: 0.6
+    - name: style
+      weight: 0.4
+
+# ❌ BAD — weights don't sum to 1.0
+scoring:
+  criteria:
+    - name: correctness
+      weight: 0.5
+    - name: style
+      weight: 0.3
+```
+
+## Task descriptions must be self-contained
+The task field must include all context the agent needs. Do not reference external files the agent cannot see.
+
+## IDs are permanent
+Once a scenario is published (merged to main), its `id` must never change. Rename the file, but keep the id.
