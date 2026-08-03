@@ -57,20 +57,21 @@ Each result is evaluated on four independent dimensions — correctness, complet
 ## Running evals
 
 ```bash
-git clone https://github.com/you/agent-evals-harness
+git clone https://github.com/mac-builds-things/agent-evals-harness
 cd agent-evals-harness
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run all scenarios
-python examples/run_eval.py --backend openai --model gpt-4o
+# Run the default scenario against MockAgentBackend
+python examples/run_eval.py
 
-# Run a single scenario
+# Run a specific scenario file
 python examples/run_eval.py --scenario scenarios/basic_file_ops.yaml
-
-# Compare two runs for regressions
-python examples/run_eval.py --compare results/run_001.json results/run_002.json
 ```
+
+`--backend`, `--model`, and `--compare` are not implemented yet (see Status
+below) — `examples/run_eval.py` errors clearly if you pass them rather than
+silently running the mock backend anyway.
 
 ## Status
 

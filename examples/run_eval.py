@@ -16,6 +16,7 @@ completes without API keys or network access.
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -125,11 +126,56 @@ def run_scenario(
 # ---------------------------------------------------------------------------
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run agent-evals-harness scenarios against a MockAgentBackend.",
+    )
+    parser.add_argument(
+        "--scenario",
+        type=Path,
+        default=None,
+        help="Path to a scenario YAML file (default: scenarios/basic_file_ops.yaml).",
+    )
+    parser.add_argument(
+        "--backend",
+        choices=["openai", "anthropic"],
+        default=None,
+        help=(
+            "Not yet implemented — this example always runs against "
+            "MockAgentBackend. See the README Status section."
+        ),
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Not yet implemented — requires --backend, which isn't implemented yet.",
+    )
+    parser.add_argument(
+        "--compare",
+        nargs=2,
+        metavar=("RUN_A", "RUN_B"),
+        default=None,
+        help="Not yet implemented — regression comparison is on the roadmap.",
+    )
+    args = parser.parse_args()
+
+    if args.backend or args.model or args.compare:
+        parser.error(
+            "--backend/--model/--compare are not implemented yet (early scaffold — "
+            "see README Status). This example only supports --scenario against "
+            "MockAgentBackend; passing these flags used to be silently ignored, "
+            "which made the example look like it ran a real backend when it didn't."
+        )
+
+    return args
+
+
 def main() -> None:
+    args = parse_args()
     scenarios_dir = Path(__file__).parent.parent / "scenarios"
 
     # --- Load a single scenario ---
-    scenario_path = scenarios_dir / "basic_file_ops.yaml"
+    scenario_path = args.scenario or (scenarios_dir / "basic_file_ops.yaml")
     if not scenario_path.exists():
         print(f"Scenario file not found: {scenario_path}")
         print("Make sure you run this from the repo root.")
